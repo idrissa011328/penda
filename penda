@@ -1,0 +1,215 @@
+# PENDA — Suivi Projet IA Réceptionniste Téléphonique
+
+## Date de début : 28 Juillet 2026
+## Dernière mise à jour : 06 Août 2026
+
+---
+
+## 📋 RÉSUMÉ DU PROJET
+
+Construire un SaaS — **Penda**, IA Réceptionniste Téléphonique qui répond aux appels en français.
+
+### Architecture
+```
+Appelant → Twilio → FastAPI → STT (Whisper) → LLM (Mistral/GPT-4) → TTS (ElevenLabs) → Twilio → Appelant
+```
+
+### Stack technique
+- **Backend** : Python + FastAPI
+- **Téléphonie** : Twilio
+- **STT** : Whisper (local gratuit) ou OpenAI API
+- **LLM** : Mistral (prioritaire) + OpenAI GPT-4o-mini (backup)
+- **TTS** : ElevenLabs (v réaliste)
+- **Exposition** : ngrok / cloudflared
+
+---
+
+## 🗺️ ROADMAP
+
+### Phase 1 — POC (Semaine 1-2) ✅ EN COURS
+- [x] Structure du projet
+- [x] Serveur FastAPI avec webhooks Twilio
+- [x] Module STT (Whisper local + API)
+- [x] Module LLM (Mistral + OpenAI)
+- [x] Module TTS (ElevenLabs)
+- [x] Gestionnaire de sessions d'appel
+- [ ] Installer les dépendances (`pip install -r requirements.txt`)
+- [ ] Configurer les clés API dans `.env`
+- [ ] Tester le serveur localement
+- [ ] Exposer avec ngrok
+- [ ] Configurer le webhook Twilio
+- [ ] Premier appel test
+
+### Phase 2 — Intelligence conversationnelle (Semaine 3-4)
+- [ ] Détection d'intention (prise de RDV, info, transfert)
+- [ ] Prise de rendez-vous (intégration calendrier)
+- [ ] Mémoire contextuelle avancée
+- [ ] Gestion des interruptions
+- [ ] Mode silencieux / musique d'attente
+
+### Phase 3 — Production (Semaine 5-6)
+- [ ] Transfert vers un humain
+- [ ] Gestion des horaires d'ouverture
+- [ ] Dashboard admin (stats appels)
+- [ ] Logging et monitoring
+- [ ] Détection de langue
+- [ ] Messages personnalisés par entreprise
+
+### Phase 4 — Avancé (Semaine 7+)
+- [ ] Multilingue (EN, ES, etc.)
+- [ ] Intégration CRM (HubSpot, Salesforce)
+- [ ] Rappels automatiques
+- [ ] Mode SaaS multi-tenant
+- [ ] Facturation / billing
+- [ ] App mobile admin
+
+---
+
+## 💰 BUDGET
+
+### Coût de construction
+| Méthode | Coût estimé |
+|---------|-------------|
+| DIY (nous) | ~$50-100 |
+| No-code | $500-2,000 |
+| Freelance | $5,000-15,000 |
+| Agence | $25,000-60,000 |
+
+### Coût de fonctionnement mensuel (minimal)
+| Service | Coût |
+|---------|------|
+| Twilio numéro | ~$1/mois |
+| Twilio appels | ~$0.01/min |
+| Mistral API | ~$5/mois |
+| ElevenLabs | Gratuit (10k car/mois) |
+| Whisper local | Gratuit |
+| Ngrok | Gratuit (essai) |
+| **Total** | **~$10-15/mois** |
+
+### Coût de fonctionnement (production)
+| Service | Coût |
+|---------|------|
+| Twilio | ~$20-50/mois |
+| LLM (Mistral/GPT-4) | ~$50-200/mois |
+| ElevenLabs Pro | ~$22/mois |
+| Hébergement VPS | ~$5-20/mois |
+| **Total** | **~$100-300/mois** |
+
+---
+
+## 🔑 CLÉS API REQUISES
+
+### Twilio
+- [ ] Compte créé : https://www.twilio.com/try-twilio
+- [ ] SID Account
+- [ ] Auth Token
+- [ ] Numéro de téléphone acheté
+- [ ] Webhook configuré
+- **Lien console** : https://console.twilio.com
+
+### Mistral
+- [ ] Compte créé : https://console.mistral.ai
+- [ ] API Key générée
+- **Tier gratuit** : 1 requête/seconde, 30k tokens/mois
+- **Modèle utilisé** : mistral-small-latest
+
+### OpenAI (optionnel, backup)
+- [ ] Compte créé : https://platform.openai.com
+- [ ] API Key générée
+- **Modèle utilisé** : gpt-4o-mini
+
+### ElevenLabs
+- [ ] Compte créé : https://elevenlabs.io
+- [ ] API Key générée
+- [ ] Voice ID choisi
+- **Tier gratuit** : 10 000 caractères/mois
+- **Modèle** : eleven_multilingual_v2 (supporte le français)
+
+---
+
+## 📁 FICHIERS DU PROJET
+
+```
+/home/dr-ssa/ai-receptionist/
+├── main.py                    # Serveur FastAPI — webhook Twilio entrant
+├── requirements.txt           # Dépendances Python
+├── .env.example               # Template de configuration
+├── .env                       # ⚠️ NE PAS COMMITER — clés API
+├── README.md                  # Documentation
+├── penda                      # ⚠️ CE FICHIER — suivi projet
+├── Roadmap_IA_Receptionniste.docx
+├── ROADMAP.md
+├── stt/
+│   ├── __init__.py
+│   └── whisper_stt.py         # Speech-to-Text
+├── llm/
+│   ├── __init__.py
+│   └── chat.py                # Génération réponse LLM
+├── tts/
+│   ├── __init__.py
+│   └── elevenlabs_tts.py      # Text-to-Speech
+└── sessions/
+    ├── __init__.py
+    └── call_manager.py        # Sessions en mémoire
+```
+
+---
+
+## 🚀 COMMANDES UTILES
+
+```bash
+# Aller dans le dossier
+cd /home/dr-ssa/ai-receptionist
+
+# Installer les dépendances
+pip install -r requirements.txt
+
+# Configurer les clés API
+cp .env.example .env
+nano .env  # ou utiliser un éditeur
+
+# Démarrer le serveur
+python main.py
+
+# Exposer le serveur (autre terminal)
+ngrok http 8000
+
+# Tester que le serveur répond
+curl http://localhost:8000/health
+```
+
+---
+
+## 🐛 BUGS / PROBLÈMES CONNUS
+
+| Date | Problème | Statut |
+|------|----------|--------|
+| — | — | — |
+
+---
+
+## 📝 NOTES / IDÉES
+
+- Utiliser Whisper local (gratuit) plutôt que l'API OpenAI pour le POC
+- ElevenLabs a une voix par défaut pas mal pour le français
+- Prévoir un fallback TTS vers Twilio TTS si ElevenLabs plante
+- Penser à la latence : STT + LLM + TTS = ~2-4 secondes total
+- idée : un dashboard web pour voir les appels en temps réel
+- idé : intégrer un vrai calendrier (Google Calendar API) pour les RDV
+
+---
+
+## 📊 MÉTRIQUES (à remplir en cours de route)
+
+| Jour | Appels | Messages | Latence moy. | Erreurs |
+|------|--------|----------|--------------|---------|
+| — | — | — | — | — |
+
+---
+
+## ✅ HISTORIQUE DES SESSIONS
+
+| Date | Travail effectué |
+|------|------------------|
+| 28 Juillet 2026 | Création de la roadmap, choix de l'architecture |
+| 06 Août 2026 | Création du POC complet (FastAPI, STT, LLM, TTS, Sessions) |

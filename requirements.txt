@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+twilio
+httpx
+python-dotenv
+openai
+mistralai
+edge-tts
+pydantic
