@@ -7,3 +7,10 @@ openai
 mistralai
 edge-tts
 pydantic
+python-multipart
+# Decoupe des bandes de formules (courses/ingest.py)
+pillow
+
+# STT local. Tire torch (~2.5 Go avec CUDA, ~200 Mo CPU seul).
+# Alternative : STT_MODE=openai dans .env pour utiliser l'API OpenAI.
+openai-whisper

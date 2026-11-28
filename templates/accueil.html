@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penda</title>
+<link rel="stylesheet" href="/static/penda.css">
+<style>
+    body { display: grid; place-items: center; padding: 40px 24px; }
+    .w { max-width: 780px; width: 100%; }
+    .hero { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
+    h1 { font-size: 27px; letter-spacing: -.02em; }
+    .sub { color: var(--txt-2); font-size: 14px; margin-bottom: 30px; max-width: 56ch; }
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+    @media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+    .panel { padding: 20px 22px; margin-bottom: 16px; }
+    .links { display: flex; gap: 9px; flex-wrap: wrap; }
+    .links a {
+        color: var(--txt-2); text-decoration: none; font-size: 13px;
+        padding: 9px 15px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--glass-2); transition: .18s;
+    }
+    .links a:hover {
+        color: #fff; border-color: transparent; background: var(--grad-soft);
+        box-shadow: 0 0 0 1px rgba(255, 45, 111, .4);
+    }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-aurora"></div>
+<div class="bg-scan"></div>
+
+<div class="w">
+    <div class="hero">
+        <div class="logo">P</div>
+        <h1>Penda</h1>
+    </div>
+    <p class="sub">Ton tuteur personnel. Tes cours PDF sont indexés, leurs formules
+        transcrites en LaTeX, et le bot t'explique chaque notion en anglais.</p>
+
+    <div class="cards">
+        <a class="card" href="/importer">
+            <span class="ic">&#128196;</span>
+            <h3>Importer des leçons</h3>
+            <p>Dépose tes PDF de cours. Penda en extrait le texte, découpe les
+               sections et transcrit les formules.</p>
+            <span class="go">Ouvrir &rarr;</span>
+        </a>
+        <a class="card" href="/ecoute">
+            <span class="ic">&#9835;</span>
+            <h3>Écouter une leçon</h3>
+            <p>Choisis un cours déjà indexé, pose ta question et écoute
+               l'explication en anglais.</p>
+            <span class="go">Ouvrir &rarr;</span>
+        </a>
+    </div>
+
+    <div class="panel glass">
+        <h3>Bibliothèque</h3>
+        <div class="stats" id="st"><span>Chargement…</span></div>
+    </div>
+
+    <div class="panel glass">
+        <h3>Autres pages</h3>
+        <div class="links">
+            <a href="/test">Tuteur vocal</a>
+            <a href="/course">Ancienne page cours</a>
+            <a href="/admin">Administration</a>
+            <a href="/health">État du serveur</a>
+        </div>
+    </div>
+</div>
+
+<script>
+fetch('/courses').then(r => r.json()).then(d => {
+  const s = d.stats || {};
+  document.getElementById('st').innerHTML = `
+    <div><span>Leçons</span><b>${s.total_courses ?? 0}</b></div>
+    <div><span>Sections</span><b>${s.total_sections ?? 0}</b></div>
+    <div><span>Formules</span><b>${s.total_equations ?? 0}</b></div>
+    <div><span>Prêtes</span><b>${s.ready_courses ?? 0}</b></div>`;
+}).catch(() => {
+  document.getElementById('st').innerHTML =
+    '<span style="color:var(--ko)">Statistiques indisponibles</span>';
+});
+</script>
+</body>
+</html>

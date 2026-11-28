@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penda · Importer des leçons</title>
+<link rel="stylesheet" href="/static/penda.css">
+<style>
+    .wrap { max-width: 900px; margin: 0 auto; padding: 26px 24px 60px; }
+    .sub { color: var(--txt-2); font-size: 13.5px; margin-bottom: 24px; max-width: 62ch; }
+    .panel { padding: 22px; margin-bottom: 18px; }
+    .row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
+    .field { flex: 1; min-width: 210px; }
+    .opt {
+        display: flex; gap: 12px; align-items: flex-start; margin-top: 18px;
+        padding: 15px; border-radius: var(--r-sm);
+        background: rgba(0, 0, 0, .3); border: 1px solid var(--line);
+        cursor: pointer; transition: .18s;
+    }
+    .opt:hover { border-color: var(--line-strong); }
+    .opt input { margin-top: 3px; accent-color: var(--pink); width: 17px; height: 17px; flex: none; }
+    .opt b { font-size: 13.5px; display: block; margin-bottom: 4px; }
+    .opt span { font-size: 12.5px; color: var(--txt-3); line-height: 1.6; }
+    .opt .warnc { color: var(--warn); display: block; margin-top: 8px; }
+    #go { width: 100%; margin-top: 18px; }
+    #queue { margin-top: 16px; }
+    .crs {
+        display: flex; align-items: center; gap: 14px; padding: 15px;
+        border-radius: var(--r); background: rgba(0, 0, 0, .26);
+        border: 1px solid var(--line); margin-bottom: 10px; transition: .18s;
+    }
+    .crs:hover { border-color: var(--line-strong); }
+    .crs .t { font-size: 14.5px; font-weight: 600; }
+    .crs .m { font-size: 12px; color: var(--txt-3); margin-top: 4px; }
+    .crs a {
+        margin-left: auto; color: var(--pink); font-size: 12.5px;
+        text-decoration: none; white-space: nowrap;
+    }
+    .crs a:hover { text-decoration: underline; }
+    .empty { color: var(--txt-3); font-size: 13px; text-align: center; padding: 26px; }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-aurora"></div>
+<div class="bg-scan"></div>
+
+<div class="wrap">
+    <div class="top" style="border:0; background:none; padding:0 0 4px; position:static;">
+        <div class="brand">
+            <div class="logo">P</div>
+            <h1>Importer des leçons</h1>
+        </div>
+        <nav>
+            <a href="/accueil">Accueil</a>
+            <a href="/ecoute">Écouter</a>
+            <a href="/test">Tuteur vocal</a>
+        </nav>
+    </div>
+    <p class="sub">Dépose tes PDF de cours. Penda en extrait le texte, découpe les
+        sections et transcrit les formules en LaTeX pour pouvoir les expliquer.</p>
+
+    <div class="panel glass">
+        <div class="drop" id="drop">
+            <div style="font-size:30px; margin-bottom:12px;">&#128196;</div>
+            <h2>Glisse tes PDF ici</h2>
+            <p>ou clique pour parcourir · plusieurs fichiers acceptés</p>
+        </div>
+        <input type="file" id="picker" accept="application/pdf" multiple hidden>
+
+        <div class="row">
+            <div class="field">
+                <label class="lbl" for="subject">Matière</label>
+                <select id="subject">
+                    <option value="physique">Physique</option>
+                    <option value="maths">Maths</option>
+                    <option value="chimie">Chimie</option>
+                    <option value="svt">SVT</option>
+                    <option value="informatique">Informatique</option>
+                    <option value="general">Général</option>
+                </select>
+            </div>
+            <div class="field">
+                <label class="lbl" for="suffix">Suffixe du titre (optionnel)</label>
+                <input type="text" id="suffix" placeholder="ex. - chapitre 2">
+            </div>
+        </div>
+
+        <label class="opt">
+            <input type="checkbox" id="transcribe">
+            <div>
+                <b>Transcrire les formules (indispensable pour maths et physique)</b>
+                <span>Les formules des PDF sont des images : sans cette option, seul le
+                    texte est indexé et le tuteur n'en verra aucune.</span>
+                <span class="warnc">Consomme des crédits API. Le compte gratuit est limité
+                    à environ 1 requête par seconde et une leçon de 30 pages demande
+                    près de 20 appels : le traitement dure 1 à 2 minutes.</span>
+            </div>
+        </label>
+
+        <button class="btn" id="go" disabled>Traiter les PDF</button>
+        <div id="queue"></div>
+        <div id="msg" class="note"></div>
+    </div>
+
+    <div class="panel glass">
+        <h3>Leçons déjà dans Penda</h3>
+        <div id="courses"><div class="empty">Chargement…</div></div>
+    </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let files = [];
+
+const drop = $('#drop'), picker = $('#picker'), go = $('#go');
+
+drop.onclick = () => picker.click();
+picker.onchange = e => { add([...e.target.files]); picker.value = ''; };
+
+['dragenter', 'dragover'].forEach(ev =>
+    drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('hot'); }));
+['dragleave', 'drop'].forEach(ev =>
+    drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('hot'); }));
+drop.addEventListener('drop', e => add([...e.dataTransfer.files]));
+
+function add(fs) {
+    fs.filter(f => f.name.toLowerCase().endsWith('.pdf')).forEach(f => {
+        if (!files.some(x => x.name === f.name && x.size === f.size)) files.push(f);
+    });
+    render();
+}
+
+function render() {
+    $('#queue').innerHTML = files.map(f => `
+        <div class="qi">
+            <div class="nm">${esc(f.name)}</div>
+            <div class="st">${(f.size / 1048576).toFixed(1)} Mo</div>
+        </div>`).join('');
+    go.disabled = files.length === 0;
+    go.textContent = files.length ? `Traiter ${files.length} PDF` : 'Traiter les PDF';
+}
+
+go.onclick = async () => {
+    go.disabled = true;
+    const subj = $('#subject').value, sfx = $('#suffix').value.trim();
+    const tr = $('#transcribe').checked;
+    let ok = 0, degraded = 0, failed = 0;
+
+    for (const f of files) {
+        const row = document.createElement('div');
+        row.className = 'qi';
+        row.innerHTML = `<div class="spin"></div><div class="nm">${esc(f.name)}</div>
+                        <div class="st">traitement…</div>`;
+        $('#queue').appendChild(row);
+
+        const body = new FormData();
+        body.append('file', f);
+        body.append('subject', subj);
+        body.append('title', f.name.replace(/\.pdf$/i, '').replace(/_/g, ' ') + (sfx ? ' ' + sfx : ''));
+        body.append('transcribe', tr);
+
+        try {
+            const r = await fetch('/courses/upload', { method: 'POST', body });
+            const d = await r.json();
+            if (!r.ok) throw new Error(d.detail || 'Erreur ' + r.status);
+            if (d.status === 'ready') ok++; else degraded++;
+            row.innerHTML = `<div style="color:var(--ok)">&#10003;</div>
+                <div class="nm">${esc(f.name)}</div>
+                <div class="st">${d.sections} sections · ${d.equations ?? 0} formules</div>`;
+        } catch (e) {
+            failed++;
+            row.innerHTML = `<div style="color:var(--ko)">&#10007;</div>
+                <div class="nm">${esc(f.name)}</div>
+                <div class="st">${esc(String(e.message).slice(0, 70))}</div>`;
+        }
+    }
+
+    const m = $('#msg');
+    let cls = 'ok', txt = `${ok} leçon(s) indexée(s) avec succès.`;
+    if (degraded) { cls = 'warn'; txt += ` ${degraded} sans les formules (quota API épuisé probable).`; }
+    if (failed) { cls = failed === files.length ? 'ko' : 'warn'; txt += ` ${failed} en échec.`; }
+    m.className = 'note on ' + cls;
+    m.textContent = txt;
+
+    files = []; render(); load();
+    go.disabled = false;
+};
+
+async function load() {
+    try {
+        const d = await (await fetch('/courses')).json();
+        const list = d.courses || [];
+        if (!list.length) {
+            $('#courses').innerHTML = '<div class="empty">Aucune leçon pour l’instant.</div>';
+            return;
+        }
+        const lbl = { ready: 'Indexée', degraded: 'Partielle', error: 'Erreur' };
+        $('#courses').innerHTML = list.map(c => `
+            <div class="crs">
+                <div>
+                    <div class="t">${esc(c.title)}</div>
+                    <div class="m">${c.section_count} sections · ${c.equation_count} formules
+                         · ${c.page_count} pages · ${esc(c.subject || '')}</div>
+                </div>
+                <span class="badge b-${c.status}">${lbl[c.status] || c.status}</span>
+                <a href="/ecoute?c=${encodeURIComponent(c.slug)}">Écouter &rarr;</a>
+            </div>`).join('');
+    } catch {
+        $('#courses').innerHTML = '<div class="empty">Liste indisponible.</div>';
+    }
+}
+
+function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g,
+        c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+load();
+</script>
+</body>
+</html>

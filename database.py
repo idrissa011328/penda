@@ -8,7 +8,7 @@ from contextlib import contextmanager
 
 logger = logging.getLogger(__name__)
 
-DB_DIR = Path("/home/dr-ssa/penda ai/data")
+DB_DIR = Path(__file__).resolve().parent / "data"
 DB_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DB_DIR / "penda.db"
 

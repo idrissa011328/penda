@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penda · Écouter une leçon</title>
+<link rel="stylesheet" href="/static/penda.css">
+<style>
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 26px 24px 60px; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(252px, 1fr));
+            gap: 15px; margin-bottom: 26px; }
+    .pick {
+        background: var(--glass); border: 1px solid var(--line);
+        border-radius: var(--r-lg); padding: 19px; cursor: pointer;
+        transition: .2s cubic-bezier(.2, .8, .2, 1); position: relative;
+    }
+    .pick:hover { transform: translateY(-3px);
+        box-shadow: 0 0 0 1px rgba(255, 45, 111, .45), 0 22px 50px -20px rgba(255, 45, 111, .6); }
+    .pick.on { border-color: transparent;
+               box-shadow: 0 0 0 1.5px var(--pink), 0 0 34px -10px var(--pink);
+               background: var(--grad-soft); }
+    .pick .t { font-size: 15.5px; font-weight: 700; margin-bottom: 8px; }
+    .pick .m { font-size: 12px; color: var(--txt-3); line-height: 1.65; }
+
+    .work { display: none; grid-template-columns: 296px 1fr; gap: 18px; align-items: start; }
+    .work.on { display: grid; }
+    @media (max-width: 900px) { .work.on { grid-template-columns: 1fr; } }
+
+    .panel { padding: 20px; }
+    .panel + .panel { margin-top: 16px; }
+    .secs { max-height: 560px; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
+    .secs::-webkit-scrollbar { width: 5px; }
+    .secs::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 9px; }
+
+    .sec {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 12px; border-radius: var(--r-sm); cursor: pointer;
+        font-size: 13px; margin-bottom: 6px;
+        border: 1px solid transparent; transition: .15s; line-height: 1.5;
+    }
+    .sec:hover { background: rgba(255, 255, 255, .04); }
+    .sec.on { background: var(--grad-soft); border-color: rgba(255, 45, 111, .5); }
+    .sec > div { flex: 1; min-width: 0; }
+    .sec .n { color: var(--pink); font-size: 11px; font-weight: 800; letter-spacing: .06em; }
+    .sec .c { color: var(--cyan); font-size: 11px; margin-top: 4px; font-family: ui-monospace, monospace; }
+    .secp {
+        flex: none; width: 26px; height: 26px; border-radius: 50%;
+        background: rgba(255, 255, 255, .05); border: 1px solid var(--line);
+        color: var(--txt-3); font-size: 10px; cursor: pointer;
+        display: grid; place-items: center; transition: .15s;
+    }
+    .secp:hover { color: #fff; background: var(--pink); border-color: transparent; }
+
+    a.back { color: var(--txt-3); font-size: 12.5px; text-decoration: none; }
+    a.back:hover { color: var(--pink); }
+
+    .depths, .modes { display: flex; gap: 8px; margin-bottom: 16px; }
+    .depths button, .modes button {
+        flex: 1; padding: 10px; border-radius: var(--r-sm);
+        background: rgba(0, 0, 0, .3); border: 1px solid var(--line);
+        color: var(--txt-3); font-family: inherit; font-size: 12.5px;
+        cursor: pointer; transition: .16s; line-height: 1.45;
+    }
+    .depths button:hover, .modes button:hover { color: var(--txt); border-color: var(--line-strong); }
+    .depths button.on, .modes button.on {
+        background: var(--grad-soft); border-color: rgba(255, 45, 111, .55); color: #fff;
+    }
+    .lead { color: var(--txt-3); font-size: 13px; margin-bottom: 16px; line-height: 1.65; }
+
+    .ask { display: flex; gap: 10px; margin-bottom: 18px; }
+    .ask input { flex: 1; }
+    .ask button { flex: none; }
+
+    #out { min-height: 120px; }
+    .hint { color: var(--txt-3); font-size: 13px; text-align: center;
+            padding: 34px 20px; line-height: 1.7; }
+
+    .ans {
+        background: rgba(0, 0, 0, .3); border: 1px solid var(--line);
+        border-radius: var(--r); padding: 20px;
+        font-size: 14px; line-height: 1.78; white-space: pre-wrap;
+    }
+
+    .src { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+    .src h4 { margin-bottom: 11px; }
+    .src .s {
+        font-size: 12.5px; color: var(--txt-2); padding: 8px 12px;
+        background: rgba(255, 255, 255, .035); border-radius: var(--r-sm);
+        margin-bottom: 6px; cursor: pointer; transition: .15s;
+    }
+    .src .s:hover { color: #fff; background: var(--grad-soft); }
+    .src .s b { color: var(--pink); }
+
+    .eq { font-family: ui-monospace, monospace; font-size: 12.5px; color: var(--cyan);
+          padding: 6px 12px; background: rgba(34, 224, 255, .06); border-radius: var(--r-sm);
+          margin-bottom: 5px; overflow-x: auto; white-space: nowrap; }
+
+    /* Lecteur de la lecon entiere */
+    .transport { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .transport button {
+        padding: 9px 13px; border-radius: var(--r-sm); font-family: inherit;
+        background: rgba(0, 0, 0, .3); border: 1px solid var(--line);
+        color: var(--txt-2); font-size: 12.5px; cursor: pointer; transition: .16s;
+    }
+    .transport button:hover { color: #fff; border-color: var(--line-strong); }
+    .transport #tplay {
+        background: var(--grad); border-color: transparent; color: #fff;
+        font-weight: 700; padding: 9px 20px;
+    }
+    .transport #tinfo { margin-left: auto; font-size: 12px; color: var(--txt-3); }
+
+    audio { width: 100%; height: 38px; margin-bottom: 14px; }
+
+    .tr {
+        display: flex; align-items: center; gap: 11px; padding: 10px 12px;
+        border-radius: var(--r-sm); cursor: pointer; margin-bottom: 5px;
+        border: 1px solid transparent; transition: .15s;
+    }
+    .tr:hover { background: rgba(255, 255, 255, .04); }
+    .tr.on { background: var(--grad-soft); border-color: rgba(255, 45, 111, .5); }
+    .tr > div { flex: 1; min-width: 0; }
+    .trt { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .trs { font-size: 11px; color: var(--txt-3); margin-top: 3px; }
+    .trp {
+        flex: none; width: 28px; height: 28px; border-radius: 50%;
+        background: rgba(255, 255, 255, .05); border: 1px solid var(--line);
+        color: var(--txt-2); font-size: 10px; cursor: pointer;
+        display: grid; place-items: center;
+    }
+    .tr.on .trp { background: var(--pink); border-color: transparent; color: #fff; }
+    #tracklist { max-height: 320px; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
+    #tracklist::-webkit-scrollbar { width: 5px; }
+    #tracklist::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 9px; }
+
+    .player {
+        display: flex; align-items: center; gap: 13px; margin-top: 16px;
+        padding: 14px 16px; border-radius: var(--r);
+        background: rgba(34, 224, 255, .06);
+        box-shadow: inset 0 0 0 1px rgba(34, 224, 255, .2);
+    }
+    .player audio { flex: 1; margin: 0; }
+    .player a, .player button {
+        font-size: 12px; padding: 8px 14px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--glass);
+        color: var(--txt-2); text-decoration: none; cursor: pointer;
+        white-space: nowrap; font-family: inherit; transition: .16s;
+    }
+    .player a:hover, .player button:hover { color: #fff; border-color: var(--line-strong); }
+    .empty { color: var(--txt-3); font-size: 13px; text-align: center;
+             padding: 40px; border: 1.5px dashed var(--line); border-radius: var(--r-lg); }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-aurora"></div>
+<div class="bg-scan"></div>
+
+<div class="top">
+    <div class="brand">
+        <div class="logo">P</div>
+        <h1>Écouter une leçon</h1>
+    </div>
+    <nav>
+        <a href="/accueil">Accueil</a>
+        <a href="/importer">Importer</a>
+        <a href="/test">Tuteur vocal</a>
+    </nav>
+</div>
+
+<div class="wrap">
+    <div id="picker">
+        <h3 style="margin-bottom:14px">Choisis une leçon</h3>
+        <div id="grid" class="grid"></div>
+    </div>
+
+    <div id="work" class="work">
+        <div class="panel glass">
+            <a href="#" class="back" onclick="showPicker();return false;">&larr; Toutes les leçons</a>
+            <h3 style="margin-top:18px; margin-bottom:12px">Plan du cours</h3>
+            <div id="secs" class="secs"></div>
+        </div>
+
+        <div>
+            <div class="panel glass">
+                <h3 id="title" style="margin-bottom:14px">Sélectionne une leçon</h3>
+                <div id="warn"></div>
+            </div>
+
+            <div class="panel glass">
+                <h3 style="margin-bottom:10px">Écoute la leçon entière</h3>
+                <p class="lead">Fais lire tout le cours en anglais, section par section,
+                    sans poser aucune question. Tu peux sauter une section à tout moment.</p>
+                <div class="modes">
+                    <button data-m="direct" class="on">Direct<br><span style="font-size:11px;opacity:.75">instantané · sans quota</span></button>
+                    <button data-m="ai">Réécrit par l'IA<br><span style="font-size:11px;opacity:.75">plus naturel · quota</span></button>
+                </div>
+                <button class="btn" id="gen">Générer la narration</button>
+                <div id="lnote"></div>
+
+                <div id="deck" hidden>
+                    <div class="transport">
+                        <button id="tprev" title="Section précédente">&#9198;</button>
+                        <button id="tplay">Lecture</button>
+                        <button id="tnext" title="Section suivante">&#9197;</button>
+                        <button id="tstop" title="Arrêter">&#9632;</button>
+                        <span id="tinfo">—</span>
+                    </div>
+                    <audio id="au" controls playsinline preload="none"></audio>
+                    <div id="tracklist"></div>
+                </div>
+            </div>
+
+            <div class="panel glass">
+                <h3 style="margin-bottom:14px">Poser une question</h3>
+                <div class="depths">
+                    <button data-d="quick" class="on">Rapide</button>
+                    <button data-d="standard">Standard</button>
+                    <button data-d="deep">Approfondi</button>
+                </div>
+                <div class="ask">
+                    <input id="q" placeholder="Pose ta question en anglais…" autocomplete="off">
+                    <button class="btn" id="go">Expliquer</button>
+                </div>
+                <div id="out"><div class="hint">Choisis une leçon ci-dessus, puis pose ta question.<br>
+                    Le tuteur répond en anglais à partir du cours et de ses formules.</div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let courses = [], slug = null, section = null, depth = 'quick', lmode = 'direct';
+
+document.querySelectorAll('.depths button').forEach(b =>
+    b.onclick = () => {
+        document.querySelectorAll('.depths button').forEach(x => x.classList.remove('on'));
+        b.classList.add('on'); depth = b.dataset.d;
+    });
+
+document.querySelectorAll('.modes button').forEach(b =>
+    b.onclick = () => {
+        document.querySelectorAll('.modes button').forEach(x => x.classList.remove('on'));
+        b.classList.add('on'); lmode = b.dataset.m;
+    });
+
+// Sur iOS, Safari refuse de lire quoi que ce soit tant que l'utilisateur
+// n'a pas touche la page, et play() echoue ensuite en silence. On creations
+// un AudioContext au premier appui pour deverrouiller la sortie audio.
+let unlocked = false;
+function unlockAudio() {
+    if (unlocked) return;
+    unlocked = true;
+    try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) { const ctx = new AC (); if (ctx.state === 'suspended') ctx.resume(); }
+    } catch (e) { /* sans effet, le bouton Lecture reste la solution */ }
+}
+['pointerdown', 'touchstart', 'keydown'].forEach(ev =>
+    document.addEventListener(ev, unlockAudio, { once: true, passive: true }));
+
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') ask(); });
+
+const au = $('#au');
+let deck = [], di = -1, cache = {};
+
+au.addEventListener('ended', () => {
+    if (di < deck.length - 1) playIndex(di + 1);
+    else { $('#tplay').textContent = 'Lecture'; mark(di, 'terminé'); }
+});
+au.addEventListener('play', () => { if (di >= 0) $('#tplay').textContent = 'Pause'; });
+au.addEventListener('pause', () => { if (!au.ended) $('#tplay').textContent = 'Reprendre'; });
+
+$('#tplay').onclick = () => {
+    if (!deck.length) return;
+    if (di < 0) return playIndex(0);
+    au.paused ? au.play() : au.pause();
+};
+$('#tnext').onclick = () => playIndex(Math.min(di + 1, deck.length - 1));
+$('#tprev').onclick = () => playIndex(Math.max(di - 1, 0));
+$('#tstop').onclick = () => { au.pause(); au.currentTime = 0; $('#tplay').textContent = 'Lecture'; };
+
+async function load() {
+    const d = await (await fetch('/courses')).json();
+    courses = d.courses || [];
+    const lbl = { ready: 'Indexée', degraded: 'Partielle', error: 'Erreur' };
+    $('#grid').innerHTML = courses.length ? courses.map(c => `
+        <div class="pick" data-s="${esc(c.slug)}">
+            <div class="t">${esc(c.title)}</div>
+            <div class="m">${c.section_count} sections · ${c.equation_count} formules<br>${c.page_count} pages</div>
+            <span class="badge b-${c.status}">${lbl[c.status] || c.status}</span>
+        </div>`).join('') : '<div class="empty">Aucune leçon indexée. Va sur <a href="/importer" style="color:var(--pink)">Importer</a>.</div>';
+
+    document.querySelectorAll('.pick').forEach(p => p.onclick = () => open(p.dataset.s));
+}
+
+async function open(s) {
+    slug = s;
+    resetDeck();
+    document.querySelectorAll('.pick').forEach(p => p.classList.toggle('on', p.dataset.s === s));
+    $('#picker').style.display = 'none';
+    $('#work').classList.add('on');
+    $('#secs').innerHTML = '<div class="hint">Chargement…</div>';
+    $('#out').innerHTML = '';
+
+    const c = await (await fetch('/courses/' + encodeURIComponent(s))).json();
+    $('#title').textContent = c.title;
+    $('#warn').innerHTML = c.status === 'ready' ? '' :
+        `<div class="note on warn">Leçon indexée sans les formules (${esc(c.warning || 'quota API épuisé')}). Le texte reste disponible.</div>`;
+
+    const list = c.outline || [];
+    $('#secs').innerHTML = list.map(x => `
+        <div class="sec" data-n="${esc(x.number)}">
+            <div>
+                <div class="n">${esc(x.number)}</div>
+                <div>${esc(x.title)}</div>
+                ${x.equation_count ? `<div class="c">${x.equation_count} formule(s)</div>` : ''}
+            </div>
+            <button class="secp" data-n="${esc(x.number)}" title="Écouter cette section">&#9654;</button>
+        </div>`).join('');
+
+    document.querySelectorAll('.sec').forEach(el => el.onclick = ev => {
+        if (ev.target.closest('.secp')) return;
+        select(el.dataset.n);
+    });
+    document.querySelectorAll('.secp').forEach(b => b.onclick = ev => {
+        ev.stopPropagation();
+        select(b.dataset.n);
+        gen();
+    });
+}
+
+function select(n) {
+    document.querySelectorAll('.sec').forEach(x => x.classList.toggle('on', x.dataset.n === n));
+    section = n;
+    $('#q').placeholder = `Pose ta question sur la section ${n}…`;
+}
+
+function showPicker() {
+    $('#work').classList.remove('on');
+    $('#picker').style.display = '';
+    slug = null; section = null; resetDeck();
+}
+
+function resetDeck() {
+    au.pause();
+    deck = []; di = -1; cache = {};
+    $('#deck').hidden = true;
+    $('#lnote').innerHTML = '';
+    $('#tplay').textContent = 'Lecture';
+    $('#tracklist').innerHTML = '';
+}
+
+$('#gen').onclick = gen;
+
+async function gen() {
+    if (!slug) return;
+    const btn = $('#gen');
+    btn.disabled = true;
+    btn.textContent = 'Génération…';
+    $('#lnote').innerHTML = '<span class="spin"></span> <span style="color:var(--txt-3);font-size:13px">Rédaction du script…</span>';
+
+    try {
+        const r = await fetch(`/courses/${encodeURIComponent(slug)}/lesson`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: lmode, section: section || null })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || 'Erreur ' + r.status);
+
+        deck = d.chunks; di = -1; cache = {};
+        const mins = Math.max(1, Math.round(d.total_chars / 900));
+        const scope = section ? `section ${section}` : 'leçon entière';
+
+        let msg = `${d.chunk_count} blocs · environ ${mins} min · ${esc(scope)}.`;
+        if (d.mode === 'direct') msg += ' Mode direct : aucun crédit API consommé.';
+        $('#lnote').innerHTML = `<div class="note on ${d.fallback ? 'warn' : 'ok'}">${msg}</div>`;
+
+        $('#tracklist').innerHTML = deck.map((c, i) => {
+            const label = c.number ? `§${esc(c.number)} · ${esc(c.title)}`
+                        : (i === 0 ? 'Introduction' : 'Conclusion');
+            return `<div class="tr" data-i="${i}">
+                <button class="trp">&#9654;</button>
+                <div><div class="trt">${label}</div><div class="trs">en attente</div></div>
+            </div>`;
+        }).join('');
+        document.querySelectorAll('#tracklist .tr').forEach(el =>
+            el.onclick = () => playIndex(+el.dataset.i));
+
+        $('#tinfo').textContent = `${di + 1} / ${deck.length}`;
+        $('#deck').hidden = false;
+        playIndex(0);
+    } catch (e) {
+        $('#lnote').innerHTML = `<div class="note on ko">${esc(String(e.message))}</div>`;
+    }
+    btn.disabled = false;
+    btn.textContent = 'Générer la narration';
+}
+
+async function playIndex(i) {
+    if (i < 0 || i >= deck.length) return;
+    di = i;
+    $('#tinfo').textContent = `${i + 1} / ${deck.length}`;
+    mark(i, 'synthèse…', true);
+    try {
+        if (!cache[i]) {
+            const d = await (await fetch('/speak', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: deck[i].text })
+            })).json();
+            if (!d.audio_url) throw new Error('audio indisponible');
+            cache[i] = d.audio_url;
+        }
+        if (au.dataset.src !== cache[i]) { au.src = cache[i]; au.dataset.src = cache[i]; }
+        au.load();
+        try {
+            await au.play();
+            mark(i, 'en cours', true);
+        } catch (e) {
+            // iOS Safari refuse play() si le geste utilisateur a ete rompu par
+            // un await. Le fichier est pret : un appui sur Lecture suffit.
+            if (e && e.name === 'NotAllowedError') {
+                mark(i, 'appuie sur Lecture ▶');
+                $('#tplay').textContent = 'Lecture';
+                $('#lnote').insertAdjacentHTML('afterend',
+                    '<div class="note on warn">Ton navigateur bloque la lecture '
+                    + 'automatique. Appuie sur <b>Lecture</b> pour demarrer le son.</div>');
+            } else {
+                mark(i, 'lecture impossible');
+            }
+        }
+    } catch {
+        mark(i, 'échec de la synthèse');
+    }
+}
+
+function mark(i, label, on) {
+    const el = document.querySelector(`#tracklist .tr[data-i="${i}"]`);
+    if (!el) return;
+    el.classList.toggle('on', !!on);
+    el.querySelector('.trs').textContent = label;
+}
+
+async function ask() {
+    const q = $('#q').value.trim();
+    if (!q || !slug) return;
+    $('#go').disabled = true;
+    $('#out').innerHTML = '<div class="hint"><span class="spin"></span> '
+        + 'Recherche dans le cours et rédaction…</div>';
+
+    try {
+        const r = await fetch(`/courses/${encodeURIComponent(slug)}/explain`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question: q, depth, section })
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || 'Erreur ' + r.status);
+
+        let html = `<div class="ans">${esc(d.answer)}</div>`;
+
+        if (d.sections_used && d.sections_used.length) {
+            html += '<div class="src"><h4>Sections utilisées</h4>' +
+                d.sections_used.map(s => `<div class="s" data-n="${esc(s.number)}">
+                    <b>§${esc(s.number)}</b> ${esc(s.title)}</div>`).join('') + '</div>';
+        }
+        if (d.equations_used && d.equations_used.length) {
+            html += '<div class="src"><h4>Formules du cours</h4>' +
+                d.equations_used.map(e => `<div class="eq">${esc(e.latex)}</div>`).join('') + '</div>';
+        }
+        $('#out').innerHTML = html + '<div id="pl"></div>';
+
+        document.querySelectorAll('#out .s').forEach(el =>
+            el.onclick = () => select(el.dataset.n));
+
+        say($('.ans').textContent);
+    } catch (e) {
+        $('#out').innerHTML = `<div class="note on ko">${esc(String(e.message))}</div>`;
+    }
+    $('#go').disabled = false;
+}
+
+async function say(txt) {
+    txt = (txt || '').trim();
+    if (!txt) return;
+    const box = $('#pl');
+    box.innerHTML = '<div class="player"><span class="spin"></span>'
+        + '<span style="font-size:13px;color:var(--txt-3)">Préparation du audio…</span></div>';
+    try {
+        const d = await (await fetch('/speak', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: txt })
+        })).json();
+        if (!d.audio_url) throw new Error('pas de fichier audio');
+        box.innerHTML = `<div class="player">
+            <button onclick="var a=document.getElementById('au2');a.paused?a.play():a.pause()">Lecture</button>
+            <audio id="au2" controls playsinline preload="none" src="${esc(d.audio_url)}"></audio>
+            <a href="${esc(d.audio_url)}" download>Télécharger</a></div>`;
+    } catch { box.innerHTML = ''; }
+}
+
+function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g,
+        c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+load().then(() => {
+    const want = new URLSearchParams(location.search).get('c');
+    if (want && courses.some(c => c.slug === want)) open(want);
+});
+</script>
+</body>
+</html>

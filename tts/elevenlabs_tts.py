@@ -8,15 +8,24 @@ logger = logging.getLogger(__name__)
 TEMP_DIR = Path("/tmp/ai-receptionist-tts")
 TEMP_DIR.mkdir(parents=True, exist_ok=True)
 
-VOICE = "en-US-JennyNeural"
+VOICE = "en-US-EricNeural"
+
+ALLOWED_VOICES = {
+    "en-US-ChristopherNeural": "Christopher (US)",
+    "en-US-EricNeural": "Eric (US)",
+    "en-GB-RyanNeural": "Ryan (GB)",
+    "en-AU-WilliamNeural": "William (AU)",
+    "en-US-JennyNeural": "Jenny (US)",
+}
 
 
-async def text_to_speech(text: str, call_sid: str) -> str | None:
+async def text_to_speech(text: str, call_sid: str, voice: str | None = None) -> str | None:
     """Converts text to audio via Edge TTS (English). Returns audio file URL."""
     try:
         audio_path = TEMP_DIR / f"{call_sid}.mp3"
 
-        communicate = edge_tts.Communicate(text, VOICE)
+        use_voice = voice if voice in ALLOWED_VOICES else VOICE
+        communicate = edge_tts.Communicate(text, use_voice)
         await communicate.save(str(audio_path))
 
         file_url = f"/audio/{call_sid}.mp3"

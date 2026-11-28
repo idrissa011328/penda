@@ -3,4 +3,7 @@ venv/
 __pycache__/
 *.pyc
 data/penda.db
+data/penda.db-wal
+data/penda.db-shm
+data/courses/
 .DS_Store

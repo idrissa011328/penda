@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 import subprocess
 import os
+from pathlib import Path
 
-os.chdir("/home/dr-ssa/penda ai")
+os.chdir(Path(__file__).resolve().parent)
 subprocess.run(["pkill", "-f", "python3 main.py"], capture_output=True)
 subprocess.run(["screen", "-X", "-S", "penda", "quit"], capture_output=True)
 import time; time.sleep(1)

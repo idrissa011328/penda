@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=Lancer Penda
 Comment=Démarrer le bot Penda
-Exec=bash -c 'cd "/home/dr-ssa/penda ai" && screen -X -S penda quit 2>/dev/null; pkill -f "python3 main.py" 2>/dev/null; sleep 1; screen -dmS penda python3 main.py; sleep 2; xdg-open http://localhost:8000/test 2>/dev/null; notify-send "Penda" "Bot démarré !" 2>/dev/null'
+Exec=bash "/home/idriss/penda/lancer_penda.sh"
 Icon=audio-input-microphone
 Terminal=true
 Type=Application

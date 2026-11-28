@@ -1,172 +1,367 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Penda - English Conversation Partner</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#05060b">
+    <title>Shasha — English Conversation Partner</title>
+    <link rel="stylesheet" href="/static/penda.css">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background: #0a0a0a;
-            color: #fff;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
+        /* ---------- layout ---------- */
+        .wrap {
+            width: 100%; max-width: 1180px; margin: 0 auto;
+            padding: 22px 18px calc(28px + env(safe-area-inset-bottom));
+            display: grid; gap: 18px;
         }
-        .container {
-            text-align: center;
-            max-width: 500px;
-            padding: 40px;
+        @media (min-width: 1000px) {
+            .wrap {
+                grid-template-columns: minmax(0, 1fr) 350px;
+                height: max(calc(100vh - 100px), 560px);
+                padding-bottom: 0;
+            }
+            .side .panel:last-child { flex: 1; min-height: 0; }
         }
-        h1 {
-            font-size: 2.5rem;
-            margin-bottom: 10px;
+        .side { display: flex; flex-direction: column; gap: 18px; }
+
+        .panel { padding: 18px 18px 16px; display: flex; flex-direction: column; min-height: 0;
+                 border-color: rgba(255, 255, 255, .13); }
+        .panel-head {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px; margin-bottom: 14px;
         }
-        .subtitle {
-            color: #888;
-            margin-bottom: 40px;
+        .panel-head h2 { margin: 0; }
+
+        /* ---------- topbar ---------- */
+        .top .brand h1 {
+            font-size: 18px; background: var(--grad); -webkit-background-clip: text;
+            background-clip: text; -webkit-text-fill-color: transparent;
         }
-        #mic-btn {
-            width: 120px;
-            height: 120px;
-            border-radius: 50%;
-            border: none;
-            background: #1a1a2e;
-            color: #fff;
-            font-size: 3rem;
-            cursor: pointer;
-            transition: all 0.3s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            margin: 0 auto 30px;
+        .top .brand .sub { font-size: 12px; color: var(--txt-3); line-height: 1.3; }
+        .top .live {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 11px; color: var(--ok); margin-left: 4px;
         }
-        #mic-btn:hover { background: #16213e; }
-        #mic-btn.recording {
-            background: #e94560;
-            animation: pulse 1.5s infinite;
+        .top .live::before {
+            content: ''; width: 7px; height: 7px; border-radius: 50%;
+            background: var(--ok); box-shadow: 0 0 10px var(--ok);
+            animation: blink 2.2s ease-in-out infinite;
         }
-        #mic-btn:disabled {
-            background: #333;
-            cursor: not-allowed;
+        @keyframes blink { 50% { opacity: .35; } }
+        @media (max-width: 640px) {
+            .top { padding: 13px 14px; gap: 8px; }
+            .top nav { gap: 6px; }
+            .top nav a { padding: 6px 10px; font-size: 11.5px; }
+            .top nav a.hide-sm { display: none; }
+            .top .brand .sub { display: none; }
+            .top .brand { gap: 10px; }
+            .top .logo { width: 38px; height: 38px; font-size: 17px; }
+            .top .brand h1 { font-size: 16px; }
         }
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(233, 69, 96, 0.7); }
-            70% { box-shadow: 0 0 0 20px rgba(233, 69, 96, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(233, 69, 96, 0); }
+
+        nav a.active {
+            color: #fff; border-color: transparent;
+            background: var(--grad-soft);
+            box-shadow: 0 0 0 1px rgba(255, 45, 111, .45);
         }
-        #status {
-            color: #888;
-            margin-bottom: 20px;
-            min-height: 24px;
-        }
+
+        /* ---------- conversation ---------- */
         #conversation {
-            text-align: left;
-            background: #111;
-            border-radius: 12px;
-            padding: 20px;
-            max-height: 400px;
-            overflow-y: auto;
-            margin-top: 20px;
+            flex: 1; min-height: 210px; max-height: 42vh; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 12px;
+            padding: 4px 4px 4px 0; scroll-behavior: smooth;
         }
+        @media (min-width: 1000px) {
+            .chat { min-height: 0; }
+        }
+        #conversation::-webkit-scrollbar { width: 8px; }
+        #conversation::-webkit-scrollbar-thumb {
+            background: var(--line-strong); border-radius: 8px;
+        }
+        /* APRÈS la règle de base : sinon max-height:42vh l'écrase (même spécificité) */
+        @media (min-width: 1000px) { #conversation { max-height: none; } }
+
+        #empty-state {
+            margin: auto; text-align: center; color: var(--txt-3);
+            padding: 30px 16px; max-width: 34ch;
+        }
+        #empty-state .big { font-size: 40px; display: block; margin-bottom: 10px; opacity: .85; }
+        #empty-state b { color: var(--txt-2); font-size: 14.5px; }
+        #empty-state p { font-size: 13px; margin-top: 6px; line-height: 1.55; }
+
         .msg {
-            margin-bottom: 12px;
-            padding: 10px 14px;
-            border-radius: 8px;
+            padding: 11px 14px; border-radius: 14px; line-height: 1.55;
+            font-size: 14.5px; max-width: 86%; word-break: break-word;
+            border: 1px solid var(--line); background: var(--glass);
+            animation: rise .3s cubic-bezier(.2, .8, .2, 1);
+        }
+        @keyframes rise {
+            from { opacity: 0; transform: translateY(8px); }
         }
         .msg.user {
-            background: #1a1a2e;
-            margin-left: 40px;
+            align-self: flex-end; background: var(--grad-soft);
+            border-color: rgba(255, 45, 111, .35);
+            box-shadow: 0 12px 30px -20px rgba(255, 45, 111, .9);
         }
-        .msg.penda {
-            background: #0f3460;
-            margin-right: 40px;
-        }
+        .msg.penda { align-self: flex-start; }
         .msg.correction {
-            background: #2d1f3d;
-            border-left: 3px solid #e94560;
-            margin-right: 40px;
+            align-self: flex-start; max-width: 92%;
+            background: rgba(255, 196, 107, .08);
+            border-color: rgba(255, 196, 107, .38);
         }
         .msg-label {
-            font-size: 0.75rem;
-            color: #888;
-            margin-bottom: 4px;
+            font-size: 10.5px; font-weight: 800; letter-spacing: .1em;
+            text-transform: uppercase; color: var(--txt-3); margin-bottom: 5px;
         }
-        .correction-label {
-            color: #e94560;
-            font-weight: bold;
+        .msg.user .msg-label { color: rgba(255, 140, 180, .95); }
+        .msg.penda .msg-label { color: var(--cyan); }
+        .correction-label { color: var(--warn) !important; }
+
+        #thinking { align-self: flex-start; display: flex; gap: 5px; padding: 14px 16px; }
+        #thinking[hidden] { display: none; }
+        #thinking span {
+            width: 7px; height: 7px; border-radius: 50%; background: var(--txt-3);
+            animation: dots 1.2s ease-in-out infinite;
         }
-        #waveform {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            height: 40px;
-            margin-bottom: 20px;
+        #thinking span:nth-child(2) { animation-delay: .18s; }
+        #thinking span:nth-child(3) { animation-delay: .36s; }
+        @keyframes dots { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+
+        .tip {
+            margin-top: 14px; padding-top: 13px; border-top: 1px dashed var(--line);
+            font-size: 12.5px; color: var(--txt-3); line-height: 1.6;
         }
-        .bar {
-            width: 4px;
-            background: #e94560;
-            border-radius: 2px;
-            height: 10px;
-            transition: height 0.1s;
+        .tip strong { color: var(--txt-2); }
+
+        /* ---------- carte micro ---------- */
+        .speak { text-align: center; }
+        #mic-btn {
+            width: 104px; height: 104px; border-radius: 50%; border: 0;
+            background: var(--grad); color: #fff; font-size: 2.5rem; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            margin: 6px auto 12px; transition: transform .2s, box-shadow .3s, opacity .2s;
+            box-shadow: 0 14px 40px -14px rgba(255, 45, 111, .95);
         }
-        .bar.active { animation: wave 0.5s ease-in-out infinite; }
-        @keyframes wave {
-            0%, 100% { height: 10px; }
-            50% { height: 30px; }
+        #mic-btn:hover:not(:disabled) { transform: translateY(-3px) scale(1.03); }
+        #mic-btn:active:not(:disabled) { transform: scale(.95); }
+        #mic-btn:disabled { background: var(--glass); color: var(--txt-3); box-shadow: none; cursor: not-allowed; }
+        #mic-btn.recording {
+            background: linear-gradient(145deg, var(--ko), #d63a55);
+            animation: pulse 1.4s infinite;
         }
-        .level-badge {
-            display: inline-block;
-            background: #16213e;
-            padding: 5px 15px;
-            border-radius: 20px;
-            margin-bottom: 20px;
-            font-size: 0.9rem;
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 107, 133, .55); }
+            70% { box-shadow: 0 0 0 26px rgba(255, 107, 133, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 107, 133, 0); }
         }
-        .grammar-tip {
-            background: #1a1a2e;
-            border-radius: 8px;
-            padding: 12px;
-            margin-top: 15px;
-            font-size: 0.85rem;
-            color: #aaa;
-            text-align: left;
+        #status { font-size: 13px; color: var(--txt-2); min-height: 20px; }
+
+        #waveform { display: flex; align-items: center; justify-content: center; gap: 5px; height: 34px; margin-top: 4px; }
+        .bar { width: 5px; height: 8px; border-radius: 3px; background: var(--cyan); opacity: .35; transition: height .12s; }
+        .bar.active { opacity: 1; animation: wave .55s ease-in-out infinite; }
+        .bar:nth-child(2n).active { animation-delay: .12s; background: var(--violet); }
+        .bar:nth-child(3n).active { animation-delay: .24s; background: var(--pink); }
+        @keyframes wave { 0%, 100% { height: 8px; } 50% { height: 28px; } }
+
+        /* ---------- réglages ---------- */
+        .field { display: flex; flex-direction: column; gap: 7px; }
+        .field + .field { margin-top: 13px; }
+        .field select { cursor: pointer; }
+        .hint { font-size: 11.5px; color: var(--txt-3); margin-top: 11px; line-height: 1.5; }
+        .voice-row { display: flex; gap: 8px; }
+        .voice-row select { flex: 1; min-width: 0; }
+        .icon-btn {
+            flex: none; width: 46px; border-radius: var(--r-sm);
+            background: var(--glass); border: 1px solid var(--line);
+            color: var(--txt); font-size: 15px; cursor: pointer; transition: .18s;
         }
-        .grammar-tip strong { color: #e94560; }
+        .icon-btn:hover {
+            background: var(--grad-soft); border-color: transparent;
+            box-shadow: 0 0 0 1px rgba(255, 45, 111, .45);
+        }
+        .icon-btn:active { transform: scale(.94); }
+
+        /* ---------- traduction ---------- */
+        .tr-row { display: flex; gap: 8px; }
+        .tr-row input { flex: 1; min-width: 0; }
+        .tr-row select { width: 108px; flex: none; }
+        #translate-btn { width: 100%; margin-top: 9px; }
+
+        /* Case résultat : la traduction s'affiche dedans, mise en forme */
+        #translate-result {
+            margin-top: 12px; padding: 13px 15px; border-radius: var(--r-sm);
+            background: rgba(0, 0, 0, .34); border: 1px solid var(--line);
+            box-shadow: inset 0 0 0 1px rgba(34, 224, 255, .12);
+            color: var(--txt); font-size: 14.5px; line-height: 1.5;
+            word-break: break-word; animation: rise .25s ease;
+        }
+        #translate-result:empty { display: none; }
+        #translate-result.is-error {
+            color: var(--ko);
+            box-shadow: inset 0 0 0 1px rgba(255, 107, 133, .4);
+        }
+        #translate-result .tr-word {
+            display: block; font-size: 19px; font-weight: 800;
+            color: #fff; letter-spacing: -.01em;
+        }
+        #translate-result .tr-phon {
+            display: block; margin-top: 4px; font-family: ui-monospace, monospace;
+            font-size: 13px; color: var(--cyan);
+        }
+        #translate-result .tr-sub {
+            display: block; margin-top: 6px; font-size: 13px; color: var(--txt-2);
+        }
+
+        @media (max-width: 420px) {
+            .tr-row { flex-wrap: wrap; }
+            .tr-row input { flex: 1 1 100%; }
+            .tr-row select { width: 100%; }
+        }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>Penda 🎯</h1>
-        <p class="subtitle">Your English Conversation Partner</p>
+    <div class="bg-grid"></div>
+    <div class="bg-aurora"></div>
+    <div class="bg-scan"></div>
 
-        <div class="level-badge">📚 Level: B1-B2</div>
-
-        <div id="waveform">
-            <div class="bar"></div><div class="bar"></div><div class="bar"></div>
-            <div class="bar"></div><div class="bar"></div><div class="bar"></div>
-            <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    <header class="top">
+        <div class="brand">
+            <div class="logo">S</div>
+            <div>
+                <h1>Shasha</h1>
+                <div class="sub">English Conversation Partner <span class="live">en ligne</span></div>
+            </div>
         </div>
+        <nav>
+            <a href="/chat">Shasha</a>
+            <a href="/accueil">Accueil</a>
+            <a href="/course" class="hide-sm">Cours</a>
+            <a href="/voix">Voix</a>
+        </nav>
+    </header>
 
-        <button id="mic-btn">🎤</button>
-        <p id="status">Tap to start speaking</p>
+    <main class="wrap">
+        <section class="panel glass chat">
+            <div class="panel-head">
+                <h2>Conversation</h2>
+                <span class="badge b-ready" id="level-badge">B1</span>
+            </div>
 
-        <div id="conversation"></div>
+            <div id="conversation">
+                <div id="empty-state">
+                    <span class="big">🎯</span>
+                    <b>Parle à Shasha en anglais</b>
+                    <p>Tape sur le micro et commence la conversation. Elle te corrige gentiment à chaque erreur.</p>
+                </div>
+                <div class="msg penda" id="thinking" hidden>
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
 
-        <div class="grammar-tip">
-            <strong>💡 Tip:</strong> Just speak naturally! Penda will correct your mistakes and keep the conversation going. Don't worry about being perfect!
-        </div>
-    </div>
+            <p class="tip"><strong>💡 Astuce :</strong> parle naturellement, sans chercher la perfection — Shasha relève tes fautes et garde la conversation en route.</p>
+        </section>
+
+        <aside class="side">
+            <div class="panel glass speak">
+                <div class="panel-head"><h2>Parler</h2></div>
+                <button id="mic-btn" aria-label="Tap to speak">🎤</button>
+                <p id="status">Tap to start speaking</p>
+                <div id="waveform">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+            </div>
+
+            <div class="panel glass">
+                <div class="panel-head"><h2>Réglages</h2></div>
+                <div class="field">
+                    <label class="lbl" for="level-sel">📚 Niveau</label>
+                    <select id="level-sel">
+                        <option value="A1">Débutant · A1</option>
+                        <option value="A2">Débutant + · A2</option>
+                        <option value="B1" selected>Intermédiaire · B1</option>
+                        <option value="B2">Intermédiaire + · B2</option>
+                        <option value="C1">Avancé · C1</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label class="lbl" for="voice-sel">🎙️ Voix de Shasha</label>
+                    <div class="voice-row">
+                        <select id="voice-sel">
+                            <option value="en-US-ChristopherNeural">Christopher (US)</option>
+                            <option value="en-US-EricNeural" selected>Eric (US)</option>
+                            <option value="en-GB-RyanNeural">Ryan (GB)</option>
+                            <option value="en-AU-WilliamNeural">William (AU)</option>
+                            <option value="en-US-JennyNeural">Jenny (US, féminin)</option>
+                        </select>
+                        <button type="button" id="voice-next" class="icon-btn"
+                                title="Changer de voix" aria-label="Changer de voix">🔄</button>
+                    </div>
+                    <p class="hint">Ton choix est mémorisé sur cet appareil.</p>
+                </div>
+            </div>
+
+            <div class="panel glass">
+                <div class="panel-head"><h2>🔤 Traduction rapide</h2></div>
+                <div class="tr-row">
+                    <input type="text" id="translate-input" placeholder="Un mot ou une phrase…" autocomplete="off">
+                    <select id="translate-dir">
+                        <option value="fr-en">FR → EN</option>
+                        <option value="en-fr">EN → FR</option>
+                    </select>
+                </div>
+                <button class="btn" id="translate-btn" type="button">Traduire</button>
+                <div id="translate-result"></div>
+            </div>
+        </aside>
+    </main>
 
     <script>
         const micBtn = document.getElementById('mic-btn');
         const status = document.getElementById('status');
+        const voiceSel = document.getElementById('voice-sel');
+        const levelSel = document.getElementById('level-sel');
         const conversation = document.getElementById('conversation');
         const bars = document.querySelectorAll('.bar');
+        const emptyState = document.getElementById('empty-state');
+        const thinking = document.getElementById('thinking');
+        const levelBadge = document.getElementById('level-badge');
+
+        // Memorise les choix de voix et de niveau dans le navigateur
+        const savedVoice = localStorage.getItem('penda-voice');
+        if (savedVoice && [...voiceSel.options].some(o => o.value === savedVoice)) {
+            voiceSel.value = savedVoice;
+        }
+        voiceSel.addEventListener('change', () => {
+            localStorage.setItem('penda-voice', voiceSel.value);
+        });
+
+        // Bouton 🔄 : change de voix en suivant la liste
+        document.getElementById('voice-next').addEventListener('click', () => {
+            const opts = [...voiceSel.options];
+            const i = Math.max(0, opts.findIndex(o => o.value === voiceSel.value));
+            voiceSel.value = opts[(i + 1) % opts.length].value;
+            voiceSel.dispatchEvent(new Event('change'));
+        });
+
+        const savedLevel = localStorage.getItem('penda-level');
+        if (savedLevel && [...levelSel.options].some(o => o.value === savedLevel)) {
+            levelSel.value = savedLevel;
+        }
+        function syncLevel() {
+            levelBadge.textContent = levelSel.value;
+            localStorage.setItem('penda-level', levelSel.value);
+        }
+        levelSel.addEventListener('change', syncLevel);
+        syncLevel();
+
+        // Onglet actif dans la navigation (/chat et /test = même page)
+        document.querySelectorAll('nav a').forEach(a => {
+            const href = a.getAttribute('href');
+            const onThisPage = href === location.pathname
+                || (href === '/chat' && location.pathname === '/test');
+            if (onThisPage) a.classList.add('active');
+        });
 
         let isRecording = false;
         let mediaRecorder;
@@ -215,24 +410,36 @@
             micBtn.disabled = true;
             status.textContent = 'Processing...';
             setBars(false);
+            showThinking(true);
         }
 
         const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function showThinking(on) {
+            thinking.hidden = !on;
+            if (on) {
+                emptyState.style.display = 'none';
+                conversation.scrollTop = conversation.scrollHeight;
+            }
+        }
 
         async function processAudio() {
             const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
             const formData = new FormData();
             formData.append('audio', audioBlob, 'recording.webm');
+            formData.append('voice', voiceSel.value);
+            formData.append('level', levelSel.value);
 
             try {
                 const res = await fetch('/voice/test', { method: 'POST', body: formData });
                 const data = await res.json();
+                showThinking(false);
 
                 addMessage('user', data.user_text);
                 addMessage('penda', data.penda_response);
 
                 if (data.audio_url) {
-                    status.textContent = 'Penda is speaking...';
+                    status.textContent = 'Shasha is speaking...';
                     const audio = new Audio(data.audio_url);
                     audio.crossOrigin = 'anonymous';
 
@@ -261,20 +468,106 @@
                         micBtn.disabled = false;
                     };
                 } else {
-                    status.textContent = 'Tap to start speaking';
-                    micBtn.disabled = false;
+                    // Repli : voix native du navigateur (Edge TTS serveur en panne)
+                    speakText(data.penda_response);
                 }
             } catch (err) {
+                showThinking(false);
                 status.textContent = 'Error: ' + err.message;
                 micBtn.disabled = false;
             }
         }
 
+        const translateInput = document.getElementById('translate-input');
+        const translateDir = document.getElementById('translate-dir');
+        const translateBtn = document.getElementById('translate-btn');
+        const translateResult = document.getElementById('translate-result');
+
+        function escapeHtml(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        // Retire les restes de markdown (**gras**, *italique*) et structure la réponse
+        function renderTranslation(raw) {
+            const lines = String(raw).split(/\n+/).map(s => s.trim()).filter(Boolean);
+            if (!lines.length) { translateResult.innerHTML = ''; return; }
+            const md = s => escapeHtml(s)
+                .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+                .replace(/_([^_]+)_/g, '<em>$1</em>');
+
+            let html = `<span class="tr-word">${md(lines[0])}</span>`;
+            for (const line of lines.slice(1)) {
+                const clean = line.replace(/^["'«»]+|["'«»]+$/g, '').trim();
+                if (!clean) continue;
+                const m = clean.match(/^(\/[^/]+\/)(.*)$/);
+                if (m) {
+                    html += `<span class="tr-phon">${md(m[1])}</span>`;
+                    const rest = m[2]
+                        .replace(/^[\s–—:,\-]+/, '')
+                        .replace(/^["'«»]+|["'«»]+$/g, '')
+                        .trim();
+                    if (rest) html += `<span class="tr-sub">${md(rest)}</span>`;
+                } else {
+                    html += `<span class="tr-sub">${md(clean)}</span>`;
+                }
+            }
+            translateResult.classList.remove('is-error');
+            translateResult.innerHTML = html;
+        }
+
+        async function doTranslate() {
+            const text = translateInput.value.trim();
+            if (!text) return;
+            translateResult.classList.remove('is-error');
+            translateResult.innerHTML = '<span class="tr-sub">Traduction en cours…</span>';
+            translateBtn.disabled = true;
+            try {
+                const res = await fetch('/translate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({text, direction: translateDir.value})
+                });
+                const data = await res.json();
+                if (data.error || !data.translation) {
+                    translateResult.classList.add('is-error');
+                    translateResult.innerHTML = escapeHtml(data.error || 'Traduction indisponible, réessaie');
+                } else {
+                    renderTranslation(data.translation);
+                }
+            } catch (err) {
+                translateResult.classList.add('is-error');
+                translateResult.innerHTML = escapeHtml('Erreur : ' + err.message);
+            }
+            translateBtn.disabled = false;
+        }
+
+        translateBtn.addEventListener('click', doTranslate);
+        translateInput.addEventListener('keydown', e => { if (e.key === 'Enter') doTranslate(); });
+
+        function speakText(text) {
+            if ('speechSynthesis' in window && text) {
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'en-US';
+                speechSynthesis.cancel();
+                speechSynthesis.speak(u);
+                u.onend = () => {
+                    status.textContent = 'Tap to start speaking';
+                    micBtn.disabled = false;
+                };
+            } else {
+                status.textContent = 'Tap to start speaking';
+                micBtn.disabled = false;
+            }
+        }
+
         function addMessage(role, text) {
+            emptyState.style.display = 'none';
             const div = document.createElement('div');
             div.className = 'msg ' + role;
 
-            let labelText = role === 'user' ? '🗣️ You' : '🤖 Penda';
+            let labelText = role === 'user' ? '🗣️ You' : '🤖 Shasha';
 
             if (role === 'penda' && text.includes('Correction:')) {
                 const parts = text.split('\n\n');

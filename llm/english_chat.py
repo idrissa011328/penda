@@ -53,7 +53,7 @@ LEVEL B1-B2 (Intermediate):
 10. Double negatives: I don't have no money → I don't have any money
 """
 
-SYSTEM_PROMPT = """You are Penda, a friendly and encouraging English conversation partner.
+SYSTEM_PROMPT = """You are Shasha, a friendly and encouraging English conversation partner.
 
 Your role:
 1. Have natural, casual conversations in English (like chatting with a friend)
@@ -90,9 +90,20 @@ async def generate_english_response(user_message: str, history: List[Dict] = Non
     provider = os.getenv("LLM_PROVIDER", "mistral")
 
     if provider == "openai":
-        return await _generate_openai_english(user_message, history, level)
+        reply = await _generate_openai_english(user_message, history, level)
     else:
-        return await _generate_mistral_english(user_message, history, level)
+        reply = await _generate_mistral_english(user_message, history, level)
+
+    if reply:
+        return reply
+
+    # Repli de secours si tous les modeles echouent (jamais de texte "technique")
+    logger.warning("Toutes les voies LLM ont echoue pour ce message")
+    if history:
+        last = history[-1].get("content", "").strip()
+        if last and len(last) > 2:
+            return f"Interesting! Tell me more about {last[:60].rstrip(' .')}" if len(last) > 80 else f"Interesting! Tell me more - what else?"
+    return "Nice! Let's keep chatting - what would you like to talk about today?"
 
 
 def _build_english_messages(user_message: str, history: List[Dict] = None, level: str = "B1") -> List[Dict]:
@@ -105,39 +116,54 @@ def _build_english_messages(user_message: str, history: List[Dict] = None, level
     return messages
 
 
+MISTRAL_MODELS = ("mistral-tiny", "mistral-small-latest")
+
+
+async def _try_mistral(client, messages: List[Dict]) -> str | None:
+    for model in MISTRAL_MODELS:
+        try:
+            response = client.chat.complete(
+                model=model,
+                messages=messages,
+                max_tokens=200,
+                temperature=0.7,
+            )
+            reply = response.choices[0].message.content
+            logger.info(f"Mistral ({model}) reply: '{reply[:80]}...'")
+            return reply
+        except Exception as e:
+            logger.warning(f"Mistral {model} failed: {str(e)[:100]}")
+    return None
+
+
 async def _generate_mistral_english(user_message: str, history: List[Dict] = None, level: str = "B1") -> str:
     api_key = os.getenv("MISTRAL_API_KEY")
     if not api_key:
         logger.error("MISTRAL_API_KEY not set")
-        return "Sorry, I'm having technical issues. Can you try again?"
+        return ""
 
     try:
         from mistralai.client.sdk import Mistral
 
         client = Mistral(api_key=api_key)
         messages = _build_english_messages(user_message, history, level)
+        reply = await _try_mistral(client, messages)
+        if reply:
+            return reply
 
-        response = client.chat.complete(
-            model="mistral-small-latest",
-            messages=messages,
-            max_tokens=200,
-            temperature=0.7,
-        )
-
-        reply = response.choices[0].message.content
-        logger.info(f"Mistral English reply: '{reply[:80]}...'")
-        return reply
+        logger.warning("Mistral ne repond pas — tentative OpenAI")
+        return await _generate_openai_english(user_message, history, level)
 
     except Exception as e:
         logger.error(f"Mistral error: {e}")
-        return "Sorry, I had a technical problem. Let's continue! What were you saying?"
+        return ""
 
 
 async def _generate_openai_english(user_message: str, history: List[Dict] = None, level: str = "B1") -> str:
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
         logger.error("OPENAI_API_KEY not set")
-        return "Sorry, I'm having technical issues. Can you try again?"
+        return ""
 
     try:
         from openai import OpenAI
@@ -158,4 +184,4 @@ async def _generate_openai_english(user_message: str, history: List[Dict] = None
 
     except Exception as e:
         logger.error(f"OpenAI error: {e}")
-        return "Sorry, I had a technical problem. Let's continue! What were you saying?"
+        return ""
