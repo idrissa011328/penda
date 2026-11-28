@@ -21,7 +21,7 @@ services:
       - key: OPENAI_MODEL
         value: gpt-4o
       - key: NGROK_URL
-        sync: false
+        value: https://penda-sc44.onrender.com
       - key: MISTRAL_API_KEY
         sync: false
       - key: OPENAI_API_KEY
