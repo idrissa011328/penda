@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: penda
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-render.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: STT_MODE
+        value: openai
+      - key: COURSES_ENABLED
+        value: "1"
+      - key: LLM_PROVIDER
+        value: mistral
+      - key: MISTRAL_MODEL
+        value: mistral-medium-latest
+      - key: VISION_PROVIDER
+        value: mistral
+      - key: MATH_MODEL_MISTRAL
+        value: ministral-14b-2512
+      - key: OPENAI_MODEL
+        value: gpt-4o
+      - key: NGROK_URL
+        sync: false
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
