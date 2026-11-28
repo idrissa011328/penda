@@ -53,7 +53,7 @@ Don't worry about mistakes - I'll help you improve! 🎯"""
 
 @app.get("/")
 async def root():
-    return {"status": "Penda English Assistant running", "version": "1.0.0", "mode": "english_learning"}
+    return RedirectResponse("/accueil")
 
 
 @app.get("/chat", response_class=HTMLResponse)
