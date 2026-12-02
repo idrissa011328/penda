@@ -48,7 +48,7 @@ async def _transcribe_openai(audio_source: str) -> str:
 
     try:
         from openai import OpenAI
-        client = OpenAI(api_key=api_key)
+        client = OpenAI(api_key=api_key, timeout=30.0)
 
         with open(audio_source, "rb") as audio_file:
             transcript = client.audio.transcriptions.create(

@@ -1,4 +1,5 @@
 import os
+import asyncio
 import logging
 import edge_tts
 from pathlib import Path
@@ -26,7 +27,7 @@ async def text_to_speech(text: str, call_sid: str, voice: str | None = None) -> 
 
         use_voice = voice if voice in ALLOWED_VOICES else VOICE
         communicate = edge_tts.Communicate(text, use_voice)
-        await communicate.save(str(audio_path))
+        await asyncio.wait_for(communicate.save(str(audio_path)), timeout=45)
 
         file_url = f"/audio/{call_sid}.mp3"
 

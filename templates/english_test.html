@@ -431,11 +431,18 @@
             formData.append('level', levelSel.value);
 
             try {
-                const res = await fetch('/voice/test', { method: 'POST', body: formData });
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 90000);
+                let res;
+                try {
+                    res = await fetch('/voice/test', { method: 'POST', body: formData, signal: controller.signal });
+                } finally {
+                    clearTimeout(timer);
+                }
                 const data = await res.json();
                 showThinking(false);
 
-                addMessage('user', data.user_text);
+                addMessage('user', data.user_text || '(rien compris)');
                 addMessage('penda', data.penda_response);
 
                 if (data.audio_url) {
@@ -468,13 +475,22 @@
                         micBtn.disabled = false;
                     };
                 } else {
-                    // Repli : voix native du navigateur (Edge TTS serveur en panne)
+                    // Pas d'audio serveur : on libere le micro tout de suite,
+                    // puis repli sur la voix native du navigateur.
+                    micBtn.disabled = false;
+                    micBtn.textContent = '🎤';
+                    status.textContent = data.user_text
+                        ? 'Tap to start speaking'
+                        : 'Rien transcrit — reessaie ou verifie la config STT';
                     speakText(data.penda_response);
                 }
             } catch (err) {
                 showThinking(false);
-                status.textContent = 'Error: ' + err.message;
+                status.textContent = err.name === 'AbortError'
+                    ? 'Delai depasse — reessaie'
+                    : 'Error: ' + err.message;
                 micBtn.disabled = false;
+                micBtn.textContent = '🎤';
             }
         }
 

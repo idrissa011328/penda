@@ -187,6 +187,22 @@ async def health():
     return {"status": "healthy"}
 
 
+@app.get("/diag")
+async def diag():
+    """Diagnostic de configuration (aucune valeur de cle n'est exposee)."""
+    return {
+        "courses_enabled": COURSES_ENABLED,
+        "stt_mode": os.getenv("STT_MODE", "local"),
+        "llm_provider": os.getenv("LLM_PROVIDER", "mistral"),
+        "vision_provider": os.getenv("VISION_PROVIDER", os.getenv("LLM_PROVIDER", "mistral")),
+        "keys_present": {
+            "MISTRAL_API_KEY": bool(os.getenv("MISTRAL_API_KEY")),
+            "OPENAI_API_KEY": bool(os.getenv("OPENAI_API_KEY")),
+            "TWILIO_ACCOUNT_SID": bool(os.getenv("TWILIO_ACCOUNT_SID")),
+        },
+    }
+
+
 @app.get("/test", response_class=HTMLResponse)
 async def test_page():
     """Test page for Penda English."""
